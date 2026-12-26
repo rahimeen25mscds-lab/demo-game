@@ -68,6 +68,8 @@
       capstanAngle: 0,
       capstanVelocity: 0,
       chainTension: 0.25,
+      slips: 0,
+      score: 0,
       ratchetLocked: true,
       currentDir: 1,
       currentTimer: 0,
@@ -221,6 +223,7 @@
           if (state.chainTension >= 0.96) {
             // Over-tension slip: ease tension and lose a tiny bit of grip
             state.chainTension = 0.55;
+            state.slips += 1;
             barge.pull(-0.018);
           } else {
             const pullStrength = 0.018 + (1 - state.chainTension * 0.4) * 0.01;
@@ -262,8 +265,13 @@
 
     state.reservoir = clamp(state.reservoir + (inflow - totalOutflow) * dt, 0.02, 1);
     barge.update(dt, state);
-    if (barge.arrived) {
+    if (barge.arrived && !state.levelComplete) {
       state.levelComplete = true;
+      const haulBonus = state.level * 1000;
+      const efficiencyBonus = Math.max(0, 500 - state.slips * 120);
+      const timeBonus = Math.max(0, Math.round(600 - state.elapsedTime * 8));
+      state.score = haulBonus + efficiencyBonus + timeBonus;
+      state.scoreBreakdown = { haulBonus, efficiencyBonus, timeBonus };
     }
     environment.update(dt, state);
   }
@@ -309,17 +317,26 @@
       ctx.font = "700 28px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
       ctx.fillText(
-        `LEVEL ${state.level} COMPLETE`,
+        `VICTORY · LEVEL ${state.level}`,
         LOGICAL_WIDTH * 0.5,
-        LOGICAL_HEIGHT * 0.5 - 22
+        LOGICAL_HEIGHT * 0.5 - 38
       );
 
+      const bd = state.scoreBreakdown || { haulBonus: 0, efficiencyBonus: 0, timeBonus: 0 };
       ctx.fillStyle = "#e6f2ee";
-      ctx.font = "500 15px 'Segoe UI', sans-serif";
+      ctx.font = "600 18px 'Segoe UI', sans-serif";
       ctx.fillText(
-        `Barge docked in ${state.elapsedTime.toFixed(1)}s`,
+        `Total Score: ${state.score}`,
         LOGICAL_WIDTH * 0.5,
-        LOGICAL_HEIGHT * 0.5 + 14
+        LOGICAL_HEIGHT * 0.5 - 4
+      );
+
+      ctx.fillStyle = "#b8d2c9";
+      ctx.font = "500 13px 'Segoe UI', sans-serif";
+      ctx.fillText(
+        `Haul ${bd.haulBonus} · Efficiency ${bd.efficiencyBonus} · Time ${bd.timeBonus} (${state.elapsedTime.toFixed(1)}s, ${state.slips} slips)`,
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 + 22
       );
 
       ctx.fillStyle = "#8fb0a6";
@@ -328,7 +345,7 @@
       ctx.fillText(
         hasNext ? "Press N or Enter for Level 2 · R to replay" : "Press R to replay",
         LOGICAL_WIDTH * 0.5,
-        LOGICAL_HEIGHT * 0.5 + 46
+        LOGICAL_HEIGHT * 0.5 + 52
       );
       ctx.restore();
     } else if (state.paused) {
