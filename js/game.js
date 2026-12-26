@@ -116,10 +116,22 @@
 
   const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const sfx = new global.SoundEffects();
   const barge = new global.Barge(LEVEL_CONFIGS[0].channel);
   const barge2 = new global.Barge(LEVEL_CONFIGS[2].channel);
   let player = new global.Player(282, 428);
   let state = createInitialState(0);
+  let inMenu = true;
+
+  function startLevel(index) {
+    currentLevelIndex = index;
+    const cfg = LEVEL_CONFIGS[currentLevelIndex];
+    state = createInitialState(currentLevelIndex);
+    player = new global.Player(282, 428);
+    barge.reset(cfg.channel, cfg.weightTons);
+    barge2.reset(LEVEL_CONFIGS[2].channel, cfg.weightTons);
+    inMenu = false;
+  }
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -138,15 +150,37 @@
   }
 
   function handleInput(dt) {
+    if (inMenu) {
+      if (input.wasPressed("Digit1") || input.wasPressed("Enter")) startLevel(0);
+      if (input.wasPressed("Digit2")) startLevel(1);
+      if (input.wasPressed("Digit3")) startLevel(2);
+      if (input.wasPressed("Digit4")) startLevel(3);
+      if (input.mouse.justDown) {
+        const mx = input.mouse.x;
+        const my = input.mouse.y;
+        for (let i = 0; i < 4; i++) {
+          const bx = LOGICAL_WIDTH * 0.5 - 230 + i * 120;
+          const by = LOGICAL_HEIGHT * 0.5 + 10;
+          if (mx >= bx && mx <= bx + 100 && my >= by && my <= by + 44) {
+            startLevel(i);
+            break;
+          }
+        }
+      }
+      return;
+    }
+
+    if (input.wasPressed("Escape")) {
+      inMenu = true;
+      return;
+    }
+
     if (input.wasPressed("Space")) {
       state.paused = !state.paused;
     }
 
     if (input.wasPressed("KeyR")) {
-      const cfg = LEVEL_CONFIGS[currentLevelIndex];
-      state = createInitialState(currentLevelIndex);
-      player = new global.Player(282, 428);
-      barge.reset(cfg.channel, cfg.weightTons);
+      startLevel(currentLevelIndex);
     }
 
     if (
@@ -154,11 +188,7 @@
       currentLevelIndex < LEVEL_CONFIGS.length - 1 &&
       (input.wasPressed("KeyN") || input.wasPressed("Enter"))
     ) {
-      currentLevelIndex += 1;
-      const cfg = LEVEL_CONFIGS[currentLevelIndex];
-      state = createInitialState(currentLevelIndex);
-      player = new global.Player(282, 428);
-      barge.reset(cfg.channel, cfg.weightTons);
+      startLevel(currentLevelIndex + 1);
     }
 
     // Select active sluice gate via 1-4 keys
@@ -316,7 +346,7 @@
   }
 
   function updateSimulation(dt) {
-    if (state.paused || state.levelComplete || state.timeUp) return;
+    if (inMenu || state.paused || state.levelComplete || state.timeUp) return;
 
     state.elapsedTime += dt;
     if (state.elapsedTime >= state.timeLimit) {
@@ -369,6 +399,7 @@
     const allDocked = state.level >= 4 ? barge.arrived && barge2.arrived : barge.arrived;
     if (allDocked && !state.levelComplete) {
       state.levelComplete = true;
+      sfx.victory();
       const haulBonus = state.level * 1000;
       const efficiencyBonus = Math.max(0, 500 - state.slips * 120);
       const timeBonus = Math.max(0, Math.round(600 - state.elapsedTime * 8));
@@ -420,7 +451,54 @@
     ctx.fillText(`TIME ${remaining.toFixed(1)}s`, LOGICAL_WIDTH - 78, 34);
     ctx.restore();
 
-    if (state.timeUp) {
+    if (inMenu) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 27, 29, 0.78)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      ctx.fillStyle = "#e6f2ee";
+      ctx.font = "700 44px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("MONSOON CAPSTAN", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 - 64);
+
+      ctx.fillStyle = "#8fb0a6";
+      ctx.font = "500 16px 'Segoe UI', sans-serif";
+      ctx.fillText(
+        "Select a hillside paddy sluice level to begin",
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 - 24
+      );
+
+      for (let i = 0; i < 4; i++) {
+        const bx = LOGICAL_WIDTH * 0.5 - 230 + i * 120;
+        const by = LOGICAL_HEIGHT * 0.5 + 10;
+        const hover =
+          input.mouse.x >= bx &&
+          input.mouse.x <= bx + 100 &&
+          input.mouse.y >= by &&
+          input.mouse.y <= by + 44;
+        ctx.fillStyle = hover ? "#63c7a9" : "rgba(21, 37, 40, 0.94)";
+        ctx.strokeStyle = "#63c7a9";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(bx, by, 100, 44, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = hover ? "#0f1b1d" : "#e6f2ee";
+        ctx.font = "700 14px 'Segoe UI', sans-serif";
+        ctx.fillText(`LEVEL ${i + 1}`, bx + 50, by + 27);
+      }
+
+      ctx.fillStyle = "#8fb0a6";
+      ctx.font = "500 13px 'Segoe UI', sans-serif";
+      ctx.fillText(
+        "Press 1–4 or click a level · Esc returns to menu",
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 + 90
+      );
+      ctx.restore();
+    } else if (state.timeUp) {
       ctx.save();
       ctx.fillStyle = "rgba(15, 27, 29, 0.72)";
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
