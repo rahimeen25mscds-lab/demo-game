@@ -89,6 +89,8 @@
       currentDir: 1,
       currentTimer: 0,
       mirrorAngles: [0.42, -0.35, 0.28],
+      mirrorTargetAngles: [0.42, -0.35, 0.28],
+      switchFlash: 0,
     };
   }
 
@@ -165,9 +167,10 @@
       );
     }
 
-    // Rotate mirror panels via M key (Level 3)
+    // Rotate mirror panels via M key switch (Level 3)
     if (state.level >= 3 && input.wasPressed("KeyM")) {
-      state.mirrorAngles = state.mirrorAngles.map((a) => a + Math.PI / 4);
+      state.mirrorTargetAngles = state.mirrorTargetAngles.map((a) => a + Math.PI / 4);
+      state.switchFlash = 1;
     }
 
     if (state.paused) return;
@@ -220,7 +223,8 @@
           for (let i = 0; i < environment.mirrorPanels.length; i++) {
             const p = environment.mirrorPanels[i];
             if (Math.hypot(mouse.x - p.x, mouse.y - p.y) <= 28) {
-              state.mirrorAngles[i] += Math.PI / 4;
+              state.mirrorTargetAngles[i] += Math.PI / 4;
+              state.switchFlash = 1;
               break;
             }
           }
@@ -295,6 +299,14 @@
     }
 
     state.reservoir = clamp(state.reservoir + (inflow - totalOutflow) * dt, 0.02, 1);
+
+    // Smoothly animate mirror panels toward their 45° target angles
+    for (let i = 0; i < state.mirrorAngles.length; i++) {
+      const diff = state.mirrorTargetAngles[i] - state.mirrorAngles[i];
+      state.mirrorAngles[i] += diff * Math.min(1, 10 * dt);
+    }
+    state.switchFlash = Math.max(0, state.switchFlash - 2.6 * dt);
+
     barge.update(dt, state);
     if (barge.arrived && !state.levelComplete) {
       state.levelComplete = true;
