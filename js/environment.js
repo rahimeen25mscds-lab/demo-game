@@ -816,6 +816,24 @@
     _drawMirrorPanels(ctx, state, time) {
       const angles = state.mirrorAngles || [0.42, -0.35, 0.28];
       const glint = 0.28 + Math.sin(time * 3.2) * 0.14;
+      const flash = state.switchFlash || 0;
+
+      // Dashed linkage wires connecting M1 -> M2 -> M3
+      ctx.save();
+      ctx.strokeStyle = flash > 0 ? `rgba(99, 199, 169, ${0.5 + flash * 0.5})` : "rgba(228, 181, 106, 0.42)";
+      ctx.lineWidth = flash > 0 ? 3 : 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      for (let i = 0; i < this.mirrorPanels.length - 1; i++) {
+        const a = this.mirrorPanels[i];
+        const b = this.mirrorPanels[i + 1];
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
       this.mirrorPanels.forEach((p, i) => {
         const angle = angles[i] !== undefined ? angles[i] : 0;
         const beamAngle = angle + Math.PI * 0.5;
