@@ -10,6 +10,7 @@
       this.speed = 0;
       this.weightTons = 2.4;
       this.arrived = false;
+      this.grounded = false;
       this.x = 0;
       this.y = 0;
       this.angle = 0;
@@ -61,8 +62,19 @@
       this._syncPosition();
     }
 
-    pull(deltaT, gateOpenings) {
+    pull(deltaT, gateOpenings, terraceLevels) {
       if (this.arrived) return;
+      if (deltaT > 0 && terraceLevels) {
+        const idx = Math.min(
+          terraceLevels.length - 1,
+          Math.floor(this.t * terraceLevels.length)
+        );
+        if (terraceLevels[idx] < 0.25) {
+          this.grounded = true;
+          return;
+        }
+      }
+      this.grounded = false;
       let nextT = Math.max(this.minT, Math.min(this.maxT, this.t + deltaT));
       if (gateOpenings && deltaT > 0) {
         const gatesT = [0.22, 0.56, 0.86];
@@ -214,10 +226,14 @@
       ctx.strokeStyle = "rgba(228, 181, 106, 0.6)";
       ctx.lineWidth = 1;
       ctx.stroke();
-      ctx.fillStyle = "#f2d69b";
+      ctx.fillStyle = this.grounded ? "#e06c58" : "#f2d69b";
       ctx.font = "700 10px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText(`${this.weightTons.toFixed(1)}t HEAVY`, this.x, this.y + bob - 27.5);
+      ctx.fillText(
+        this.grounded ? "LOW WATER" : `${this.weightTons.toFixed(1)}t HEAVY`,
+        this.x,
+        this.y + bob - 27.5
+      );
       ctx.restore();
     }
   }

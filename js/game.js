@@ -224,7 +224,7 @@
             barge.pull(-0.018);
           } else {
             const pullStrength = 0.018 + (1 - state.chainTension * 0.4) * 0.01;
-            barge.pull(deltaAngle * pullStrength, state.gateOpenings);
+            barge.pull(deltaAngle * pullStrength, state.gateOpenings, state.terraceLevels);
           }
         } else {
           state.chainTension = clamp(state.chainTension + deltaAngle * 0.25, 0, 1);
