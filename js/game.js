@@ -29,6 +29,7 @@
       terraceLevels: [0.55, 0.42, 0.3],
       capstanAngle: 0,
       capstanVelocity: 0,
+      ratchetLocked: true,
     };
   }
 
@@ -74,6 +75,11 @@
     if (input.wasPressed("Digit1")) state.activeGate = 0;
     if (input.wasPressed("Digit2")) state.activeGate = 1;
     if (input.wasPressed("Digit3")) state.activeGate = 2;
+
+    // Toggle ratchet lock
+    if (input.wasPressed("KeyF")) {
+      state.ratchetLocked = !state.ratchetLocked;
+    }
 
     if (state.paused) return;
 
@@ -128,13 +134,22 @@
     }
 
     if (deltaAngle !== 0) {
-      state.capstanAngle += deltaAngle;
-      state.capstanVelocity = deltaAngle / Math.max(dt, 0.001);
-      state.gateOpenings[state.activeGate] = clamp(
-        state.gateOpenings[state.activeGate] + deltaAngle * 0.22,
-        0,
-        1
-      );
+      // Prevent backward spin when ratchet is locked
+      if (state.ratchetLocked && deltaAngle < 0) {
+        deltaAngle = 0;
+      } else {
+        state.capstanAngle += deltaAngle;
+        state.capstanVelocity = deltaAngle / Math.max(dt, 0.001);
+        state.gateOpenings[state.activeGate] = clamp(
+          state.gateOpenings[state.activeGate] + deltaAngle * 0.22,
+          0,
+          1
+        );
+        // Pull the heavy barge forward along the channel when winding the capstan
+        if (deltaAngle > 0) {
+          barge.pull(deltaAngle * 0.022);
+        }
+      }
     } else {
       state.capstanVelocity *= 0.88;
     }
@@ -172,6 +187,7 @@
   function render(time) {
     ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     environment.render(ctx, state, time, input.mouse);
+    environment.drawAnchorChain(ctx, barge, state);
     barge.render(ctx, time);
     player.render(ctx, time);
 

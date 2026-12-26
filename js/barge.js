@@ -57,13 +57,24 @@
       this._syncPosition();
     }
 
+    pull(deltaT) {
+      if (this.arrived) return;
+      this.t = Math.max(this.minT, Math.min(this.maxT, this.t + deltaT));
+      if (this.t >= this.maxT - 0.005) {
+        this.arrived = true;
+        this.speed = 0;
+      }
+      this._syncPosition();
+    }
+
     update(dt, state) {
       const avgFlow =
         (state.gateOpenings[0] + state.gateOpenings[1] + state.gateOpenings[2]) / 3;
       const drive = avgFlow * state.reservoir;
+      const slip = state.ratchetLocked ? 0 : -0.008;
 
-      // Heavy barge accelerates slowly with water flow
-      const targetSpeed = this.arrived ? 0 : drive * 0.085;
+      // Heavy barge accelerates slowly with water flow; drifts back slightly if ratchet is unlocked
+      const targetSpeed = this.arrived ? 0 : drive * 0.055 + slip;
       this.speed += (targetSpeed - this.speed) * Math.min(1, 2.2 * dt);
 
       this.t = Math.max(this.minT, Math.min(this.maxT, this.t + this.speed * dt));

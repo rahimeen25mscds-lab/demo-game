@@ -511,12 +511,66 @@
       ctx.stroke();
       ctx.restore();
 
-      // Label
-      ctx.fillStyle = "#e6f2ee";
-      ctx.font = "600 12px 'Segoe UI', sans-serif";
+      // Ratchet pawl on the upper-right rim of the capstan
+      const pawlX = x + radius * 0.88;
+      const pawlY = y - radius * 0.56;
+      const ratchetTick = state.ratchetLocked ? Math.sin(state.capstanAngle * 8) * 0.14 : -0.45;
+      ctx.save();
+      ctx.translate(pawlX, pawlY);
+      ctx.rotate(ratchetTick);
+      ctx.fillStyle = state.ratchetLocked ? "#63c7a9" : "#c77d5c";
+      ctx.fillRect(-4, -14, 18, 9);
+      ctx.beginPath();
+      ctx.arc(0, -9, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = "#2b3230";
+      ctx.fill();
+      ctx.restore();
+
+      // Ratchet status badge
+      ctx.fillStyle = "rgba(15, 27, 29, 0.84)";
+      ctx.beginPath();
+      ctx.roundRect(x - 48, y + 78, 96, 20, 5);
+      ctx.fill();
+      ctx.fillStyle = state.ratchetLocked ? "#63c7a9" : "#e4b56a";
+      ctx.font = "700 10px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("CAPSTAN", x, y + 92);
+      ctx.fillText(
+        state.ratchetLocked ? "RATCHET LOCKED [F]" : "RATCHET FREE [F]",
+        x,
+        y + 92
+      );
       ctx.textAlign = "left";
+    }
+
+    drawAnchorChain(ctx, barge, state) {
+      if (!barge) return;
+      const startX = this.capstan.x + this.capstan.radius * 0.55;
+      const startY = this.capstan.y + 8;
+      const endX = barge.x + Math.cos(barge.angle) * 16;
+      const endY = barge.y + Math.sin(barge.angle) * 16;
+
+      const midX = (startX + endX) * 0.5;
+      const sag = state.ratchetLocked ? 6 : 20;
+      const midY = (startY + endY) * 0.5 + sag;
+
+      ctx.save();
+      ctx.strokeStyle = "#2a3130";
+      ctx.lineWidth = 4.5;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(midX, midY, endX, endY);
+      ctx.stroke();
+
+      ctx.strokeStyle = "#9ab0a9";
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 7]);
+      ctx.beginPath();
+      ctx.moveTo(startX, startY);
+      ctx.quadraticCurveTo(midX, midY, endX, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
     }
 
     _drawMuddyPathways(ctx) {
