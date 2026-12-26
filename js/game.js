@@ -60,6 +60,7 @@
 
     if (input.wasPressed("KeyR")) {
       state = createInitialState();
+      player = new global.Player(282, 428);
     }
 
     // Select active sluice gate via 1-3 keys
@@ -69,22 +70,22 @@
 
     if (state.paused) return;
 
-    // Rain intensity controls (W/S or Up/Down)
-    if (input.isDown("KeyW") || input.isDown("ArrowUp")) {
-      state.rainIntensity = clamp(state.rainIntensity + 0.5 * dt, 0.1, 1);
-    }
-    if (input.isDown("KeyS") || input.isDown("ArrowDown")) {
-      state.rainIntensity = clamp(state.rainIntensity - 0.5 * dt, 0.1, 1);
-    }
+    // Move player with WASD / Arrow keys and resolve environment collisions
+    player.update(dt, input, environment);
 
-    // Keyboard capstan rotation (A/D or Left/Right)
+    // Keyboard capstan rotation (Q/E when near the capstan)
     const turnSpeed = 2.8;
     let deltaAngle = 0;
-    if (input.isDown("KeyD") || input.isDown("ArrowRight")) {
-      deltaAngle += turnSpeed * dt;
-    }
-    if (input.isDown("KeyA") || input.isDown("ArrowLeft")) {
-      deltaAngle -= turnSpeed * dt;
+    player.operatingCapstan = false;
+    if (player.nearCapstan) {
+      if (input.isDown("KeyE")) {
+        deltaAngle += turnSpeed * dt;
+        player.operatingCapstan = true;
+      }
+      if (input.isDown("KeyQ")) {
+        deltaAngle -= turnSpeed * dt;
+        player.operatingCapstan = true;
+      }
     }
 
     // Mouse click on gates or drag on capstan
@@ -163,6 +164,7 @@
   function render(time) {
     ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     environment.render(ctx, state, time, input.mouse);
+    player.render(ctx, time);
 
     // Subtle pointer reticle on canvas
     ctx.save();
