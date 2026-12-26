@@ -131,6 +131,22 @@
       state.ratchetLocked = !state.ratchetLocked;
     }
 
+    // Open / close active sluice gate directly
+    if (input.wasPressed("KeyO")) {
+      state.gateOpenings[state.activeGate] = clamp(
+        state.gateOpenings[state.activeGate] + 0.25,
+        0,
+        1
+      );
+    }
+    if (input.wasPressed("KeyC")) {
+      state.gateOpenings[state.activeGate] = clamp(
+        state.gateOpenings[state.activeGate] - 0.25,
+        0,
+        1
+      );
+    }
+
     if (state.paused) return;
 
     // Move player with WASD / Arrow keys and resolve environment collisions
@@ -171,6 +187,8 @@
             mouse.y <= g.y + g.height + 12
           ) {
             state.activeGate = i;
+            // Clicking an already-selected gate toggles it open / closed
+            state.gateOpenings[i] = state.gateOpenings[i] > 0.5 ? 0.1 : 0.9;
             break;
           }
         }
@@ -206,7 +224,7 @@
             barge.pull(-0.018);
           } else {
             const pullStrength = 0.018 + (1 - state.chainTension * 0.4) * 0.01;
-            barge.pull(deltaAngle * pullStrength);
+            barge.pull(deltaAngle * pullStrength, state.gateOpenings);
           }
         } else {
           state.chainTension = clamp(state.chainTension + deltaAngle * 0.25, 0, 1);

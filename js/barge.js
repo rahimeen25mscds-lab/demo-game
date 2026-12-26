@@ -61,9 +61,19 @@
       this._syncPosition();
     }
 
-    pull(deltaT) {
+    pull(deltaT, gateOpenings) {
       if (this.arrived) return;
-      this.t = Math.max(this.minT, Math.min(this.maxT, this.t + deltaT));
+      let nextT = Math.max(this.minT, Math.min(this.maxT, this.t + deltaT));
+      if (gateOpenings && deltaT > 0) {
+        const gatesT = [0.22, 0.56, 0.86];
+        for (let i = 0; i < Math.min(gatesT.length, gateOpenings.length); i++) {
+          if (this.t < gatesT[i] && nextT >= gatesT[i] && gateOpenings[i] < 0.35) {
+            nextT = gatesT[i] - 0.01;
+            break;
+          }
+        }
+      }
+      this.t = nextT;
       if (this.t >= this.maxT - 0.005) {
         this.arrived = true;
         this.speed = 0;
