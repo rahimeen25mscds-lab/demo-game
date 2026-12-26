@@ -19,16 +19,52 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
-  function createInitialState() {
+  const LEVEL_CONFIGS = [
+    {
+      level: 1,
+      rainIntensity: 0.45,
+      weightTons: 2.4,
+      gateOpenings: [0.35, 0.2, 0.1],
+      terraceLevels: [0.55, 0.42, 0.3],
+      channel: [
+        { x: 420, y: 326 },
+        { x: 486, y: 326 },
+        { x: 752, y: 404 },
+        { x: 1022, y: 484 },
+      ],
+    },
+    {
+      level: 2,
+      rainIntensity: 0.65,
+      weightTons: 3.2,
+      gateOpenings: [0.25, 0.15, 0.1, 0.05],
+      terraceLevels: [0.48, 0.38, 0.32, 0.24],
+      channel: [
+        { x: 390, y: 312 },
+        { x: 486, y: 326 },
+        { x: 640, y: 392 },
+        { x: 752, y: 378 },
+        { x: 910, y: 454 },
+        { x: 1022, y: 484 },
+        { x: 1185, y: 545 },
+      ],
+    },
+  ];
+
+  let currentLevelIndex = 0;
+
+  function createInitialState(levelIndex = currentLevelIndex) {
+    const cfg = LEVEL_CONFIGS[levelIndex];
     return {
+      level: cfg.level,
       paused: false,
       levelComplete: false,
       elapsedTime: 0,
       reservoir: 0.68,
-      rainIntensity: 0.45,
+      rainIntensity: cfg.rainIntensity,
       activeGate: 0,
-      gateOpenings: [0.35, 0.2, 0.1],
-      terraceLevels: [0.55, 0.42, 0.3],
+      gateOpenings: cfg.gateOpenings.slice(),
+      terraceLevels: cfg.terraceLevels.slice(),
       capstanAngle: 0,
       capstanVelocity: 0,
       ratchetLocked: true,
@@ -37,14 +73,9 @@
 
   const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
-  const barge = new global.Barge([
-    { x: 420, y: 326 },
-    { x: 486, y: 326 },
-    { x: 752, y: 404 },
-    { x: 1022, y: 484 },
-  ]);
+  const barge = new global.Barge(LEVEL_CONFIGS[0].channel);
   let player = new global.Player(282, 428);
-  let state = createInitialState();
+  let state = createInitialState(0);
 
   function clamp(value, min, max) {
     return Math.max(min, Math.min(max, value));
@@ -68,15 +99,29 @@
     }
 
     if (input.wasPressed("KeyR")) {
-      state = createInitialState();
+      const cfg = LEVEL_CONFIGS[currentLevelIndex];
+      state = createInitialState(currentLevelIndex);
       player = new global.Player(282, 428);
-      barge.reset();
+      barge.reset(cfg.channel, cfg.weightTons);
     }
 
-    // Select active sluice gate via 1-3 keys
+    if (
+      state.levelComplete &&
+      currentLevelIndex < LEVEL_CONFIGS.length - 1 &&
+      (input.wasPressed("KeyN") || input.wasPressed("Enter"))
+    ) {
+      currentLevelIndex += 1;
+      const cfg = LEVEL_CONFIGS[currentLevelIndex];
+      state = createInitialState(currentLevelIndex);
+      player = new global.Player(282, 428);
+      barge.reset(cfg.channel, cfg.weightTons);
+    }
+
+    // Select active sluice gate via 1-4 keys
     if (input.wasPressed("Digit1")) state.activeGate = 0;
     if (input.wasPressed("Digit2")) state.activeGate = 1;
     if (input.wasPressed("Digit3")) state.activeGate = 2;
+    if (input.wasPressed("Digit4") && state.gateOpenings.length > 3) state.activeGate = 3;
 
     // Toggle ratchet lock
     if (input.wasPressed("KeyF")) {
@@ -222,7 +267,11 @@
       ctx.fillStyle = "#63c7a9";
       ctx.font = "700 28px 'Segoe UI', sans-serif";
       ctx.textAlign = "center";
-      ctx.fillText("LEVEL 1 COMPLETE", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 - 22);
+      ctx.fillText(
+        `LEVEL ${state.level} COMPLETE`,
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 - 22
+      );
 
       ctx.fillStyle = "#e6f2ee";
       ctx.font = "500 15px 'Segoe UI', sans-serif";
@@ -234,7 +283,12 @@
 
       ctx.fillStyle = "#8fb0a6";
       ctx.font = "500 13px 'Segoe UI', sans-serif";
-      ctx.fillText("Press R to replay Level 1", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 + 46);
+      const hasNext = currentLevelIndex < LEVEL_CONFIGS.length - 1;
+      ctx.fillText(
+        hasNext ? "Press N or Enter for Level 2 · R to replay" : "Press R to replay",
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 + 46
+      );
       ctx.restore();
     } else if (state.paused) {
       ctx.save();

@@ -50,8 +50,12 @@
       this.angle = pos.angle;
     }
 
-    reset() {
-      this.t = 0.14;
+    reset(channelPoints, weightTons = 2.4) {
+      if (channelPoints) {
+        this.points = channelPoints;
+      }
+      this.weightTons = weightTons;
+      this.t = 0.08;
       this.speed = 0;
       this.arrived = false;
       this._syncPosition();
