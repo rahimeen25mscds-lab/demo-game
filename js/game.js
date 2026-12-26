@@ -327,7 +327,9 @@
       state.currentTimer = 0;
       state.currentDir *= -1;
     }
-    const inflow = state.rainIntensity * 0.032;
+    // Gradually intensify monsoon rainfall and runoff over time
+    state.rainIntensity = clamp(state.rainIntensity + 0.012 * dt, 0.1, 1);
+    const inflow = state.rainIntensity * 0.036;
     let totalOutflow = 0;
 
     for (let i = 0; i < state.gateOpenings.length; i++) {
