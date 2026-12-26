@@ -117,6 +117,7 @@
   const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const barge = new global.Barge(LEVEL_CONFIGS[0].channel);
+  const barge2 = new global.Barge(LEVEL_CONFIGS[2].channel);
   let player = new global.Player(282, 428);
   let state = createInitialState(0);
 
@@ -299,7 +300,8 @@
           } else {
             const capMult = state.activeCapstan === 1 ? 1.25 : 1;
             const pullStrength = (0.018 + (1 - state.chainTension * 0.4) * 0.01) * capMult;
-            barge.pull(deltaAngle * pullStrength, state.gateOpenings, state.terraceLevels);
+            const targetBarge = state.level >= 4 && state.activeCapstan === 1 ? barge2 : barge;
+            targetBarge.pull(deltaAngle * pullStrength, state.gateOpenings, state.terraceLevels);
           }
         } else {
           state.chainTension = clamp(state.chainTension + deltaAngle * 0.25, 0, 1);
@@ -352,6 +354,9 @@
     state.switchFlash = Math.max(0, state.switchFlash - 2.6 * dt);
 
     barge.update(dt, state);
+    if (state.level >= 4) {
+      barge2.update(dt, state);
+    }
     // Penalize players if barge sits in an overflowing terrace (> 85% water level)
     const bargeTerraceIdx = Math.min(
       state.terraceLevels.length - 1,
@@ -361,7 +366,8 @@
       state.overflowPenalty += 40 * dt;
     }
 
-    if (barge.arrived && !state.levelComplete) {
+    const allDocked = state.level >= 4 ? barge.arrived && barge2.arrived : barge.arrived;
+    if (allDocked && !state.levelComplete) {
       state.levelComplete = true;
       const haulBonus = state.level * 1000;
       const efficiencyBonus = Math.max(0, 500 - state.slips * 120);
@@ -386,6 +392,10 @@
     environment.render(ctx, state, time, input.mouse);
     environment.drawAnchorChain(ctx, barge, state);
     barge.render(ctx, time);
+    if (state.level >= 4) {
+      environment.drawAnchorChain(ctx, barge2, state);
+      barge2.render(ctx, time);
+    }
     player.render(ctx, time);
 
     // Subtle pointer reticle on canvas
