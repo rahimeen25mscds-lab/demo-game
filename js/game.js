@@ -34,6 +34,12 @@
 
   const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const barge = new global.Barge([
+    { x: 420, y: 326 },
+    { x: 486, y: 326 },
+    { x: 752, y: 404 },
+    { x: 1022, y: 484 },
+  ]);
   let player = new global.Player(282, 428);
   let state = createInitialState();
 
@@ -61,6 +67,7 @@
     if (input.wasPressed("KeyR")) {
       state = createInitialState();
       player = new global.Player(282, 428);
+      barge.reset();
     }
 
     // Select active sluice gate via 1-3 keys
@@ -150,6 +157,7 @@
     }
 
     state.reservoir = clamp(state.reservoir + (inflow - totalOutflow) * dt, 0.02, 1);
+    barge.update(dt, state);
     environment.update(dt, state);
   }
 
@@ -164,6 +172,7 @@
   function render(time) {
     ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
     environment.render(ctx, state, time, input.mouse);
+    barge.render(ctx, time);
     player.render(ctx, time);
 
     // Subtle pointer reticle on canvas
