@@ -68,6 +68,8 @@
       capstanAngle: 0,
       capstanVelocity: 0,
       ratchetLocked: true,
+      currentDir: 1,
+      currentTimer: 0,
     };
   }
 
@@ -206,6 +208,11 @@
     if (state.paused || state.levelComplete) return;
 
     state.elapsedTime += dt;
+    state.currentTimer += dt;
+    if (state.currentTimer >= 6) {
+      state.currentTimer = 0;
+      state.currentDir *= -1;
+    }
     const inflow = state.rainIntensity * 0.032;
     let totalOutflow = 0;
 

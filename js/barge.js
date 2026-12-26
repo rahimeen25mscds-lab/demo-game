@@ -75,10 +75,11 @@
       const avgFlow =
         (state.gateOpenings[0] + state.gateOpenings[1] + state.gateOpenings[2]) / 3;
       const drive = avgFlow * state.reservoir;
-      const slip = state.ratchetLocked ? 0 : -0.008;
+      const currentDir = state.currentDir || 1;
+      const currentStrength = state.ratchetLocked ? 0.012 : 0.032;
 
-      // Heavy barge accelerates slowly with water flow; drifts back slightly if ratchet is unlocked
-      const targetSpeed = this.arrived ? 0 : drive * 0.055 + slip;
+      // Changing water current pushes the barge forward or backward along the channel
+      const targetSpeed = this.arrived ? 0 : drive * 0.04 + currentDir * currentStrength;
       this.speed += (targetSpeed - this.speed) * Math.min(1, 2.2 * dt);
 
       this.t = Math.max(this.minT, Math.min(this.maxT, this.t + this.speed * dt));

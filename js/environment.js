@@ -374,6 +374,32 @@
       ctx.lineTo(1022, 484);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Animated directional water current arrows
+      const dir = state.currentDir || 1;
+      const arrowPts = [
+        { x: 460, y: 326, a: 0 },
+        { x: 618, y: 365, a: Math.atan2(78, 266) },
+        { x: 886, y: 444, a: Math.atan2(80, 270) },
+      ];
+      const shift = ((time * 28 * dir) % 24 + 24) % 24 - 12;
+      ctx.save();
+      ctx.strokeStyle = dir > 0 ? "rgba(116, 232, 206, 0.9)" : "rgba(240, 178, 118, 0.92)";
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      arrowPts.forEach((p) => {
+        ctx.save();
+        ctx.translate(p.x + Math.cos(p.a) * shift, p.y + Math.sin(p.a) * shift);
+        ctx.rotate(dir > 0 ? p.a : p.a + Math.PI);
+        ctx.beginPath();
+        ctx.moveTo(-8, -5);
+        ctx.lineTo(4, 0);
+        ctx.lineTo(-8, 5);
+        ctx.stroke();
+        ctx.restore();
+      });
+      ctx.restore();
     }
 
     _drawRiceStalks(ctx, state, time) {
