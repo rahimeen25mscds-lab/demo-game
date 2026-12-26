@@ -1,0 +1,209 @@
+(function (global) {
+  "use strict";
+
+  const LOGICAL_WIDTH = 1280;
+  const LOGICAL_HEIGHT = 720;
+
+  const canvas = document.getElementById("gameCanvas");
+  const ctx = canvas.getContext("2d");
+
+  const reservoirReadout = document.getElementById("reservoirReadout");
+  const gateReadout = document.getElementById("gateReadout");
+  const capstanReadout = document.getElementById("capstanReadout");
+  const rainReadout = document.getElementById("rainReadout");
+
+  function setupCanvas() {
+    const dpr = Math.min(global.devicePixelRatio || 1, 2);
+    canvas.width = LOGICAL_WIDTH * dpr;
+    canvas.height = LOGICAL_HEIGHT * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function createInitialState() {
+    return {
+      paused: false,
+      reservoir: 0.68,
+      rainIntensity: 0.75,
+      activeGate: 0,
+      gateOpenings: [0.35, 0.2, 0.1],
+      terraceLevels: [0.55, 0.42, 0.3],
+      capstanAngle: 0,
+      capstanVelocity: 0,
+    };
+  }
+
+  const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  let state = createInitialState();
+
+  function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+  }
+
+  function rainLabel(intensity) {
+    if (intensity < 0.35) return "Light";
+    if (intensity < 0.7) return "Steady";
+    return "Heavy";
+  }
+
+  function normalizeAngleDelta(delta) {
+    while (delta > Math.PI) delta -= Math.PI * 2;
+    while (delta < -Math.PI) delta += Math.PI * 2;
+    return delta;
+  }
+
+  function handleInput(dt) {
+    if (input.wasPressed("Space")) {
+      state.paused = !state.paused;
+    }
+
+    if (input.wasPressed("KeyR")) {
+      state = createInitialState();
+    }
+
+    // Select active sluice gate via 1-3 keys
+    if (input.wasPressed("Digit1")) state.activeGate = 0;
+    if (input.wasPressed("Digit2")) state.activeGate = 1;
+    if (input.wasPressed("Digit3")) state.activeGate = 2;
+
+    if (state.paused) return;
+
+    // Rain intensity controls (W/S or Up/Down)
+    if (input.isDown("KeyW") || input.isDown("ArrowUp")) {
+      state.rainIntensity = clamp(state.rainIntensity + 0.5 * dt, 0.1, 1);
+    }
+    if (input.isDown("KeyS") || input.isDown("ArrowDown")) {
+      state.rainIntensity = clamp(state.rainIntensity - 0.5 * dt, 0.1, 1);
+    }
+
+    // Keyboard capstan rotation (A/D or Left/Right)
+    const turnSpeed = 2.8;
+    let deltaAngle = 0;
+    if (input.isDown("KeyD") || input.isDown("ArrowRight")) {
+      deltaAngle += turnSpeed * dt;
+    }
+    if (input.isDown("KeyA") || input.isDown("ArrowLeft")) {
+      deltaAngle -= turnSpeed * dt;
+    }
+
+    // Mouse click on gates or drag on capstan
+    const { mouse } = input;
+    const capstan = environment.capstan;
+
+    if (mouse.justDown) {
+      const distToCapstan = Math.hypot(mouse.x - capstan.x, mouse.y - capstan.y);
+      if (distToCapstan <= capstan.radius + 20) {
+        mouse.draggingCapstan = true;
+        mouse.lastAngle = Math.atan2(mouse.y - capstan.y, mouse.x - capstan.x);
+      } else {
+        // Check if user clicked on a sluice gate
+        for (let i = 0; i < environment.gates.length; i++) {
+          const g = environment.gates[i];
+          if (
+            mouse.x >= g.x - 14 &&
+            mouse.x <= g.x + g.width + 14 &&
+            mouse.y >= g.y - 60 &&
+            mouse.y <= g.y + g.height + 12
+          ) {
+            state.activeGate = i;
+            break;
+          }
+        }
+      }
+    }
+
+    if (mouse.draggingCapstan && mouse.down) {
+      const currentAngle = Math.atan2(mouse.y - capstan.y, mouse.x - capstan.x);
+      deltaAngle += normalizeAngleDelta(currentAngle - mouse.lastAngle);
+      mouse.lastAngle = currentAngle;
+    }
+
+    if (deltaAngle !== 0) {
+      state.capstanAngle += deltaAngle;
+      state.capstanVelocity = deltaAngle / Math.max(dt, 0.001);
+      state.gateOpenings[state.activeGate] = clamp(
+        state.gateOpenings[state.activeGate] + deltaAngle * 0.22,
+        0,
+        1
+      );
+    } else {
+      state.capstanVelocity *= 0.88;
+    }
+  }
+
+  function updateSimulation(dt) {
+    if (state.paused) return;
+
+    const inflow = state.rainIntensity * 0.032;
+    let totalOutflow = 0;
+
+    for (let i = 0; i < state.gateOpenings.length; i++) {
+      const flow = state.gateOpenings[i] * state.reservoir * 0.045;
+      totalOutflow += flow;
+      state.terraceLevels[i] = clamp(
+        state.terraceLevels[i] + (flow * 2.2 - 0.012) * dt,
+        0.05,
+        1
+      );
+    }
+
+    state.reservoir = clamp(state.reservoir + (inflow - totalOutflow) * dt, 0.02, 1);
+    environment.update(dt, state);
+  }
+
+  function updateHud() {
+    reservoirReadout.textContent = `${Math.round(state.reservoir * 100)}%`;
+    gateReadout.textContent = environment.gates[state.activeGate].label;
+    const deg = Math.round(((state.capstanAngle * 180) / Math.PI) % 360);
+    capstanReadout.textContent = `${deg}°`;
+    rainReadout.textContent = rainLabel(state.rainIntensity);
+  }
+
+  function render(time) {
+    ctx.clearRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    environment.render(ctx, state, time, input.mouse);
+
+    // Subtle pointer reticle on canvas
+    ctx.save();
+    ctx.strokeStyle = "rgba(230, 242, 238, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(input.mouse.x, input.mouse.y, input.mouse.down ? 7 : 5, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    if (state.paused) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 27, 29, 0.56)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillStyle = "#e6f2ee";
+      ctx.font = "700 32px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("PAUSED", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 - 8);
+      ctx.fillStyle = "#8fb0a6";
+      ctx.font = "500 15px 'Segoe UI', sans-serif";
+      ctx.fillText("Press Space to resume", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 + 22);
+      ctx.restore();
+    }
+  }
+
+  let lastTimestamp = 0;
+
+  function gameLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const dt = Math.min((timestamp - lastTimestamp) / 1000, 0.05);
+    lastTimestamp = timestamp;
+
+    handleInput(dt);
+    updateSimulation(dt);
+    updateHud();
+    render(timestamp / 1000);
+    input.endFrame();
+
+    global.requestAnimationFrame(gameLoop);
+  }
+
+  setupCanvas();
+  global.addEventListener("resize", setupCanvas);
+  global.requestAnimationFrame(gameLoop);
+})(window);

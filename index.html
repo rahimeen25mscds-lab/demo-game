@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monsoon Capstan</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-title">Monsoon Capstan</span>
+        <span class="brand-subtitle">Hillside Paddy Sluice</span>
+      </div>
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Reservoir</span>
+          <span class="value" id="reservoirReadout">68%</span>
+        </div>
+        <div class="metric">
+          <span class="label">Active Gate</span>
+          <span class="value" id="gateReadout">Gate 1</span>
+        </div>
+        <div class="metric">
+          <span class="label">Capstan</span>
+          <span class="value" id="capstanReadout">0°</span>
+        </div>
+        <div class="metric">
+          <span class="label">Rain</span>
+          <span class="value" id="rainReadout">Heavy</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-frame">
+      <canvas id="gameCanvas" width="1280" height="720" aria-label="Monsoon Capstan game canvas"></canvas>
+    </main>
+
+    <footer class="controls-bar">
+      <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Turn Capstan</span>
+      <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Select Gate</span>
+      <span><kbd>W</kbd>/<kbd>S</kbd> or <kbd>↑</kbd>/<kbd>↓</kbd> Rain Intensity</span>
+      <span><kbd>Mouse</kbd> Drag Capstan or Click Gates</span>
+      <span><kbd>Space</kbd> Pause</span>
+      <span><kbd>R</kbd> Reset</span>
+    </footer>
+  </div>
+
+  <script src="js/input.js"></script>
+  <script src="js/environment.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>
