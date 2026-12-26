@@ -170,6 +170,7 @@
     // Rotate mirror panels via M key switch (Level 3)
     if (state.level >= 3 && input.wasPressed("KeyM")) {
       state.mirrorTargetAngles = state.mirrorTargetAngles.map((a) => a + Math.PI / 4);
+      state.currentDir = Math.cos(state.mirrorTargetAngles[0]) >= 0 ? 1 : -1;
       state.switchFlash = 1;
     }
 
@@ -224,6 +225,7 @@
             const p = environment.mirrorPanels[i];
             if (Math.hypot(mouse.x - p.x, mouse.y - p.y) <= 28) {
               state.mirrorTargetAngles[i] += Math.PI / 4;
+              state.currentDir = Math.cos(state.mirrorTargetAngles[0]) >= 0 ? 1 : -1;
               state.switchFlash = 1;
               break;
             }
