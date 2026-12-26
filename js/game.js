@@ -74,6 +74,8 @@
       level: cfg.level,
       paused: false,
       levelComplete: false,
+      timeUp: false,
+      timeLimit: 90,
       elapsedTime: 0,
       reservoir: 0.68,
       rainIntensity: cfg.rainIntensity,
@@ -289,9 +291,14 @@
   }
 
   function updateSimulation(dt) {
-    if (state.paused || state.levelComplete) return;
+    if (state.paused || state.levelComplete || state.timeUp) return;
 
     state.elapsedTime += dt;
+    if (state.elapsedTime >= state.timeLimit) {
+      state.elapsedTime = state.timeLimit;
+      state.timeUp = true;
+      return;
+    }
     state.currentTimer += dt;
     if (state.currentTimer >= 6) {
       state.currentTimer = 0;
@@ -365,7 +372,32 @@
     ctx.stroke();
     ctx.restore();
 
-    if (state.levelComplete) {
+    // Countdown timer HUD pill
+    const remaining = Math.max(0, state.timeLimit - state.elapsedTime);
+    ctx.save();
+    ctx.fillStyle = "rgba(15, 27, 29, 0.84)";
+    ctx.beginPath();
+    ctx.roundRect(LOGICAL_WIDTH - 140, 14, 124, 30, 8);
+    ctx.fill();
+    ctx.fillStyle = remaining < 15 ? "#e06c58" : "#63c7a9";
+    ctx.font = "700 14px 'Segoe UI', sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`TIME ${remaining.toFixed(1)}s`, LOGICAL_WIDTH - 78, 34);
+    ctx.restore();
+
+    if (state.timeUp) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 27, 29, 0.72)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+      ctx.fillStyle = "#e06c58";
+      ctx.font = "700 32px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("TIME UP", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 - 10);
+      ctx.fillStyle = "#e6f2ee";
+      ctx.font = "500 15px 'Segoe UI', sans-serif";
+      ctx.fillText("Press R to try again", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 + 22);
+      ctx.restore();
+    } else if (state.levelComplete) {
       ctx.save();
       ctx.fillStyle = "rgba(15, 27, 29, 0.68)";
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
