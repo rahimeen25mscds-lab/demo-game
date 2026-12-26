@@ -100,6 +100,7 @@
       terraceLevels: cfg.terraceLevels.slice(),
       capstanAngle: 0,
       capstanVelocity: 0,
+      activeCapstan: 0,
       chainTension: 0.25,
       slips: 0,
       overflowPenalty: 0,
@@ -168,6 +169,11 @@
     // Toggle ratchet lock
     if (input.wasPressed("KeyF")) {
       state.ratchetLocked = !state.ratchetLocked;
+    }
+
+    // Switch between Main (0) and Aux (1) capstan in Levels 3-4
+    if (state.level >= 3 && input.wasPressed("Tab")) {
+      state.activeCapstan = state.activeCapstan === 0 ? 1 : 0;
     }
 
     // Open / close active sluice gate directly
@@ -291,7 +297,8 @@
             state.slips += 1;
             barge.pull(-0.018);
           } else {
-            const pullStrength = 0.018 + (1 - state.chainTension * 0.4) * 0.01;
+            const capMult = state.activeCapstan === 1 ? 1.25 : 1;
+            const pullStrength = (0.018 + (1 - state.chainTension * 0.4) * 0.01) * capMult;
             barge.pull(deltaAngle * pullStrength, state.gateOpenings, state.terraceLevels);
           }
         } else {
