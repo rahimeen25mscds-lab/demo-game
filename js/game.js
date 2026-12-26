@@ -49,6 +49,21 @@
         { x: 1185, y: 545 },
       ],
     },
+    {
+      level: 3,
+      rainIntensity: 0.8,
+      weightTons: 3.8,
+      gateOpenings: [0.2, 0.1, 0.05, 0.05],
+      terraceLevels: [0.42, 0.34, 0.28, 0.22],
+      channel: [
+        { x: 390, y: 312 },
+        { x: 486, y: 326 },
+        { x: 640, y: 445 },
+        { x: 810, y: 488 },
+        { x: 1022, y: 484 },
+        { x: 1185, y: 545 },
+      ],
+    },
   ];
 
   let currentLevelIndex = 0;
@@ -343,7 +358,7 @@
       ctx.font = "500 13px 'Segoe UI', sans-serif";
       const hasNext = currentLevelIndex < LEVEL_CONFIGS.length - 1;
       ctx.fillText(
-        hasNext ? "Press N or Enter for Level 2 · R to replay" : "Press R to replay",
+        hasNext ? `Press N or Enter for Level ${state.level + 1} · R to replay` : "Press R to replay",
         LOGICAL_WIDTH * 0.5,
         LOGICAL_HEIGHT * 0.5 + 52
       );

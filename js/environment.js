@@ -212,6 +212,10 @@
       this._drawRopeLink(ctx, state);
       this._drawGates(ctx, state, pointer);
       this._drawCapstan(ctx, state, pointer);
+      if (state.level >= 3) {
+        this._drawSecondaryCapstan(ctx, state);
+        this._drawMirrorPanels(ctx, time);
+      }
       this._drawPlayableBoundaries(ctx);
       this._drawWaterParticles(ctx);
       this._drawRain(ctx, state.rainIntensity);
@@ -374,6 +378,28 @@
       ctx.lineTo(1022, 484);
       ctx.stroke();
       ctx.setLineDash([]);
+
+      // Secondary split water lane (Level 3)
+      if (state.level >= 3) {
+        ctx.strokeStyle = "#4d5954";
+        ctx.lineWidth = 22;
+        ctx.beginPath();
+        ctx.moveTo(486, 326);
+        ctx.quadraticCurveTo(640, 445, 810, 488);
+        ctx.lineTo(1022, 484);
+        ctx.stroke();
+
+        ctx.strokeStyle = `rgba(102, 212, 198, ${0.24 + avgFlow * 0.5})`;
+        ctx.lineWidth = 8 + avgFlow * 4;
+        ctx.setLineDash([14, 12]);
+        ctx.lineDashOffset = -time * (40 + avgFlow * 120);
+        ctx.beginPath();
+        ctx.moveTo(486, 326);
+        ctx.quadraticCurveTo(640, 445, 810, 488);
+        ctx.lineTo(1022, 484);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
 
       // Animated directional water current arrows
       const dir = state.currentDir || 1;
@@ -733,6 +759,65 @@
         ctx.beginPath();
         ctx.arc(shrub.x - 3, shrub.y - shrub.r * 0.3, shrub.r * 0.45, 0, Math.PI * 2);
         ctx.fill();
+      });
+    }
+
+    _drawSecondaryCapstan(ctx, state) {
+      const x = 890;
+      const y = 618;
+      const r = 42;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(state.capstanAngle * 0.7);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = "#5f432c";
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = "#63c7a9";
+      ctx.stroke();
+      ctx.strokeStyle = "#b98952";
+      ctx.lineWidth = 6;
+      for (let i = 0; i < 4; i++) {
+        const a = (i * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a) * -r * 1.15, Math.sin(a) * -r * 1.15);
+        ctx.lineTo(Math.cos(a) * r * 1.15, Math.sin(a) * r * 1.15);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      ctx.fillStyle = "#e6f2ee";
+      ctx.font = "600 10px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("AUX CAPSTAN", x, y + r + 18);
+      ctx.textAlign = "left";
+    }
+
+    _drawMirrorPanels(ctx, time) {
+      const panels = [
+        { x: 560, y: 268, angle: 0.42 },
+        { x: 842, y: 342, angle: -0.35 },
+        { x: 1118, y: 422, angle: 0.28 },
+      ];
+      const glint = 0.28 + Math.sin(time * 3.2) * 0.14;
+      panels.forEach((p) => {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        // Reflecting beam
+        ctx.strokeStyle = `rgba(220, 248, 242, ${glint})`;
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(p.angle + 1.2) * 110, Math.sin(p.angle + 1.2) * 110);
+        ctx.stroke();
+
+        ctx.rotate(p.angle);
+        ctx.fillStyle = "#4b3827";
+        ctx.fillRect(-20, -4, 40, 8);
+        ctx.fillStyle = "#b8ece4";
+        ctx.fillRect(-17, -2.5, 34, 5);
+        ctx.restore();
       });
     }
 
