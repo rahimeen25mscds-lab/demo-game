@@ -42,9 +42,81 @@
         },
       ];
 
+      this.bounds = {
+        left: 28,
+        right: width - 28,
+        top: 196,
+        bottom: height - 24,
+      };
+
       this.rain = this._createRain(160);
       this.stalks = this._createRiceStalks();
+      this.foliage = this._createDecorativeVegetation();
+      this.steppingStones = this._createSteppingStones();
       this.waterParticles = [];
+    }
+
+    _createDecorativeVegetation() {
+      return {
+        bambooClusters: [
+          { x: 56, y: 242, count: 4, h: 92 },
+          { x: 112, y: 240, count: 3, h: 74 },
+          { x: 1218, y: 498, count: 4, h: 98 },
+          { x: 1170, y: 502, count: 3, h: 70 },
+        ],
+        shrubs: [
+          { x: 42, y: 382, r: 22, hue: "#2c5438" },
+          { x: 78, y: 416, r: 28, hue: "#284b33" },
+          { x: 380, y: 388, r: 20, hue: "#325c3c" },
+          { x: 432, y: 472, r: 24, hue: "#2a4f34" },
+          { x: 486, y: 650, r: 26, hue: "#284a32" },
+          { x: 716, y: 660, r: 22, hue: "#30583a" },
+          { x: 984, y: 668, r: 24, hue: "#2b5035" },
+          { x: 1236, y: 642, r: 26, hue: "#25452e" },
+        ],
+        rocks: [
+          { x: 325, y: 498, rx: 18, ry: 10 },
+          { x: 446, y: 356, rx: 14, ry: 8 },
+          { x: 716, y: 434, rx: 15, ry: 9 },
+          { x: 986, y: 514, rx: 16, ry: 9 },
+          { x: 180, y: 616, rx: 22, ry: 12 },
+          { x: 386, y: 640, rx: 18, ry: 10 },
+        ],
+      };
+    }
+
+    _createSteppingStones() {
+      const stones = [];
+      // Path from capstan deck toward Gate 1
+      for (let i = 0; i < 6; i++) {
+        stones.push({
+          x: 274 + i * 32,
+          y: 418 - i * 11,
+          rx: 11 + (i % 2) * 3,
+          ry: 5.5,
+          rot: (i % 2 === 0 ? -1 : 1) * 0.14,
+        });
+      }
+      // Stepping stones descending beside terraces
+      for (let i = 0; i < 5; i++) {
+        stones.push({
+          x: 494 + i * 48,
+          y: 454 + i * 14,
+          rx: 12,
+          ry: 5.5,
+          rot: 0.08,
+        });
+      }
+      for (let i = 0; i < 5; i++) {
+        stones.push({
+          x: 766 + i * 48,
+          y: 534 + i * 14,
+          rx: 12,
+          ry: 5.5,
+          rot: -0.06,
+        });
+      }
+      return stones;
     }
 
     _createRain(count) {
@@ -133,11 +205,14 @@
       this._drawDistantHills(ctx);
       this._drawReservoir(ctx, state, time);
       this._drawTerraces(ctx, state, time);
+      this._drawMuddyPathways(ctx);
       this._drawSluiceChannels(ctx, state, time);
       this._drawRiceStalks(ctx, state, time);
+      this._drawVegetationAndRocks(ctx, state, time);
       this._drawRopeLink(ctx, state);
       this._drawGates(ctx, state, pointer);
       this._drawCapstan(ctx, state, pointer);
+      this._drawPlayableBoundaries(ctx);
       this._drawWaterParticles(ctx);
       this._drawRain(ctx, state.rainIntensity);
     }
@@ -442,6 +517,164 @@
       ctx.textAlign = "center";
       ctx.fillText("CAPSTAN", x, y + 92);
       ctx.textAlign = "left";
+    }
+
+    _drawMuddyPathways(ctx) {
+      // Main muddy footpath from left ridge under capstan toward the sluice gates
+      ctx.save();
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+
+      // Soft dark mud border
+      ctx.strokeStyle = "rgba(58, 41, 27, 0.72)";
+      ctx.lineWidth = 42;
+      ctx.beginPath();
+      ctx.moveTo(42, 462);
+      ctx.quadraticCurveTo(185, 456, 270, 418);
+      ctx.quadraticCurveTo(360, 382, 462, 356);
+      ctx.stroke();
+
+      // Inner wet clay path
+      ctx.strokeStyle = "#6c4f37";
+      ctx.lineWidth = 28;
+      ctx.stroke();
+
+      // Damp sheen highlight
+      ctx.strokeStyle = "rgba(156, 128, 96, 0.24)";
+      ctx.lineWidth = 8;
+      ctx.stroke();
+
+      // Secondary muddy walkways across terrace fronts
+      ctx.strokeStyle = "rgba(74, 52, 34, 0.65)";
+      ctx.lineWidth = 22;
+      ctx.beginPath();
+      ctx.moveTo(486, 454);
+      ctx.lineTo(724, 514);
+      ctx.moveTo(758, 534);
+      ctx.lineTo(996, 594);
+      ctx.moveTo(1028, 614);
+      ctx.lineTo(1240, 650);
+      ctx.stroke();
+
+      // Stepping stones
+      this.steppingStones.forEach((s) => {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = "#6c7670";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(210, 224, 214, 0.28)";
+        ctx.beginPath();
+        ctx.ellipse(-2, -1.5, s.rx * 0.55, s.ry * 0.45, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    _drawVegetationAndRocks(ctx, state, time) {
+      // Bamboo clumps swaying gently in monsoon wind
+      this.foliage.bambooClusters.forEach((cluster) => {
+        for (let i = 0; i < cluster.count; i++) {
+          const offsetX = i * 9;
+          const stalkH = cluster.h - (i % 2) * 14;
+          const sway =
+            Math.sin(time * (1.8 + state.rainIntensity * 0.9) + cluster.x * 0.05 + i) *
+            (5 + state.rainIntensity * 5);
+
+          ctx.strokeStyle = i % 2 === 0 ? "#4d7442" : "#3d6238";
+          ctx.lineWidth = 4.5;
+          ctx.beginPath();
+          ctx.moveTo(cluster.x + offsetX, cluster.y);
+          ctx.quadraticCurveTo(
+            cluster.x + offsetX + sway * 0.4,
+            cluster.y - stalkH * 0.55,
+            cluster.x + offsetX + sway,
+            cluster.y - stalkH
+          );
+          ctx.stroke();
+
+          // Bamboo leaf tufts
+          ctx.fillStyle = "#4c8044";
+          ctx.beginPath();
+          ctx.ellipse(
+            cluster.x + offsetX + sway,
+            cluster.y - stalkH,
+            13,
+            4.5,
+            -0.35 + (i % 2) * 0.2,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+      });
+
+      // Mossy rocks
+      this.foliage.rocks.forEach((rock) => {
+        ctx.fillStyle = "#525c57";
+        ctx.beginPath();
+        ctx.ellipse(rock.x, rock.y, rock.rx, rock.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(84, 134, 78, 0.55)";
+        ctx.beginPath();
+        ctx.ellipse(rock.x - 2, rock.y - rock.ry * 0.35, rock.rx * 0.65, rock.ry * 0.4, 0, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Hillside shrubs / ferns
+      this.foliage.shrubs.forEach((shrub) => {
+        ctx.fillStyle = shrub.hue;
+        ctx.beginPath();
+        ctx.arc(shrub.x, shrub.y, shrub.r, 0, Math.PI * 2);
+        ctx.arc(shrub.x - shrub.r * 0.55, shrub.y + 6, shrub.r * 0.72, 0, Math.PI * 2);
+        ctx.arc(shrub.x + shrub.r * 0.55, shrub.y + 5, shrub.r * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "rgba(116, 178, 108, 0.22)";
+        ctx.beginPath();
+        ctx.arc(shrub.x - 3, shrub.y - shrub.r * 0.3, shrub.r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    _drawPlayableBoundaries(ctx) {
+      const b = this.bounds;
+      ctx.save();
+
+      // Subtle timber-and-stone boundary frame for the playable hillside area
+      ctx.strokeStyle = "rgba(214, 198, 162, 0.38)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([10, 8]);
+      ctx.strokeRect(b.left, b.top, b.right - b.left, b.bottom - b.top);
+      ctx.setLineDash([]);
+
+      // Wooden boundary posts along bottom drainage edge
+      ctx.fillStyle = "#4b3827";
+      for (let x = b.left + 12; x <= b.right - 12; x += 120) {
+        ctx.fillRect(x - 4, b.bottom - 18, 8, 22);
+        ctx.fillStyle = "#6c523a";
+        ctx.fillRect(x - 4, b.bottom - 18, 8, 4);
+        ctx.fillStyle = "#4b3827";
+      }
+
+      // Corner markers
+      const corners = [
+        [b.left, b.top],
+        [b.right, b.top],
+        [b.left, b.bottom],
+        [b.right, b.bottom],
+      ];
+      ctx.fillStyle = "rgba(228, 192, 128, 0.72)";
+      corners.forEach(([cx, cy]) => {
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
     }
 
     _drawWaterParticles(ctx) {
