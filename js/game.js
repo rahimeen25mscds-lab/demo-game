@@ -84,6 +84,7 @@
       capstanVelocity: 0,
       chainTension: 0.25,
       slips: 0,
+      overflowPenalty: 0,
       score: 0,
       ratchetLocked: true,
       currentDir: 1,
@@ -319,13 +320,23 @@
     state.switchFlash = Math.max(0, state.switchFlash - 2.6 * dt);
 
     barge.update(dt, state);
+    // Penalize players if barge sits in an overflowing terrace (> 85% water level)
+    const bargeTerraceIdx = Math.min(
+      state.terraceLevels.length - 1,
+      Math.floor(barge.t * state.terraceLevels.length)
+    );
+    if (state.terraceLevels[bargeTerraceIdx] > 0.85) {
+      state.overflowPenalty += 40 * dt;
+    }
+
     if (barge.arrived && !state.levelComplete) {
       state.levelComplete = true;
       const haulBonus = state.level * 1000;
       const efficiencyBonus = Math.max(0, 500 - state.slips * 120);
       const timeBonus = Math.max(0, Math.round(600 - state.elapsedTime * 8));
-      state.score = haulBonus + efficiencyBonus + timeBonus;
-      state.scoreBreakdown = { haulBonus, efficiencyBonus, timeBonus };
+      const penalty = Math.round(state.overflowPenalty);
+      state.score = Math.max(0, haulBonus + efficiencyBonus + timeBonus - penalty);
+      state.scoreBreakdown = { haulBonus, efficiencyBonus, timeBonus, penalty };
     }
     environment.update(dt, state);
   }

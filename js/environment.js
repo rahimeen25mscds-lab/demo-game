@@ -351,9 +351,23 @@
         ctx.fillRect(t.x - 4, t.y - 6, t.w + 8, 3);
 
         // Terrace label
-        ctx.fillStyle = "rgba(220, 240, 232, 0.65)";
+        const isOverflow = level > 0.85;
+        ctx.fillStyle = isOverflow ? "#ff9f8e" : "rgba(220, 240, 232, 0.65)";
         ctx.font = "600 12px 'Segoe UI', sans-serif";
-        ctx.fillText(`TERRACE ${idx + 1} · ${Math.round(level * 100)}%`, t.x + 18, t.y + 82);
+        ctx.fillText(
+          isOverflow
+            ? `TERRACE ${idx + 1} · OVERFLOW!`
+            : `TERRACE ${idx + 1} · ${Math.round(level * 100)}%`,
+          t.x + 18,
+          t.y + 82
+        );
+
+        // Animated overflow warning zone
+        if (isOverflow) {
+          const pulse = 0.14 + Math.sin(time * 6 + idx) * 0.08;
+          ctx.fillStyle = `rgba(224, 108, 88, ${pulse})`;
+          ctx.fillRect(t.x, t.y, t.w, 64);
+        }
       });
     }
 
