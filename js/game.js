@@ -88,6 +88,7 @@
       ratchetLocked: true,
       currentDir: 1,
       currentTimer: 0,
+      mirrorAngles: [0.42, -0.35, 0.28],
     };
   }
 
@@ -164,6 +165,11 @@
       );
     }
 
+    // Rotate mirror panels via M key (Level 3)
+    if (state.level >= 3 && input.wasPressed("KeyM")) {
+      state.mirrorAngles = state.mirrorAngles.map((a) => a + Math.PI / 4);
+    }
+
     if (state.paused) return;
 
     // Move player with WASD / Arrow keys and resolve environment collisions
@@ -207,6 +213,16 @@
             // Clicking an already-selected gate toggles it open / closed
             state.gateOpenings[i] = state.gateOpenings[i] > 0.5 ? 0.1 : 0.9;
             break;
+          }
+        }
+        // Check if user clicked a mirror panel (Level 3)
+        if (state.level >= 3) {
+          for (let i = 0; i < environment.mirrorPanels.length; i++) {
+            const p = environment.mirrorPanels[i];
+            if (Math.hypot(mouse.x - p.x, mouse.y - p.y) <= 28) {
+              state.mirrorAngles[i] += Math.PI / 4;
+              break;
+            }
           }
         }
       }

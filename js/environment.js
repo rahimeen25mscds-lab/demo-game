@@ -53,6 +53,11 @@
       this.stalks = this._createRiceStalks();
       this.foliage = this._createDecorativeVegetation();
       this.steppingStones = this._createSteppingStones();
+      this.mirrorPanels = [
+        { x: 560, y: 268, label: "M1" },
+        { x: 842, y: 342, label: "M2" },
+        { x: 1118, y: 422, label: "M3" },
+      ];
       this.waterParticles = [];
     }
 
@@ -214,7 +219,7 @@
       this._drawCapstan(ctx, state, pointer);
       if (state.level >= 3) {
         this._drawSecondaryCapstan(ctx, state);
-        this._drawMirrorPanels(ctx, time);
+        this._drawMirrorPanels(ctx, state, time);
       }
       this._drawPlayableBoundaries(ctx);
       this._drawWaterParticles(ctx);
@@ -794,30 +799,50 @@
       ctx.textAlign = "left";
     }
 
-    _drawMirrorPanels(ctx, time) {
-      const panels = [
-        { x: 560, y: 268, angle: 0.42 },
-        { x: 842, y: 342, angle: -0.35 },
-        { x: 1118, y: 422, angle: 0.28 },
-      ];
+    _drawMirrorPanels(ctx, state, time) {
+      const angles = state.mirrorAngles || [0.42, -0.35, 0.28];
       const glint = 0.28 + Math.sin(time * 3.2) * 0.14;
-      panels.forEach((p) => {
+      this.mirrorPanels.forEach((p, i) => {
+        const angle = angles[i] !== undefined ? angles[i] : 0;
+        const beamAngle = angle + Math.PI * 0.5;
         ctx.save();
         ctx.translate(p.x, p.y);
-        // Reflecting beam
-        ctx.strokeStyle = `rgba(220, 248, 242, ${glint})`;
-        ctx.lineWidth = 10;
+
+        // Redirected water-flow beam
+        ctx.strokeStyle = `rgba(148, 238, 224, ${glint + 0.1})`;
+        ctx.lineWidth = 11;
+        ctx.lineCap = "round";
         ctx.beginPath();
         ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(p.angle + 1.2) * 110, Math.sin(p.angle + 1.2) * 110);
+        ctx.lineTo(Math.cos(beamAngle) * 115, Math.sin(beamAngle) * 115);
         ctx.stroke();
 
-        ctx.rotate(p.angle);
+        // Orientation indicator arrow
+        ctx.strokeStyle = "#e4b56a";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(beamAngle) * 30, Math.sin(beamAngle) * 30);
+        ctx.stroke();
+
+        ctx.rotate(angle);
         ctx.fillStyle = "#4b3827";
-        ctx.fillRect(-20, -4, 40, 8);
+        ctx.fillRect(-22, -5, 44, 10);
         ctx.fillStyle = "#b8ece4";
-        ctx.fillRect(-17, -2.5, 34, 5);
+        ctx.fillRect(-19, -3, 38, 6);
         ctx.restore();
+
+        // Panel label & degree readout
+        const deg = Math.round(((angle * 180) / Math.PI) % 360);
+        ctx.fillStyle = "rgba(15, 27, 29, 0.8)";
+        ctx.beginPath();
+        ctx.roundRect(p.x - 24, p.y - 28, 48, 16, 4);
+        ctx.fill();
+        ctx.fillStyle = "#e6f2ee";
+        ctx.font = "700 9px 'Segoe UI', sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(`${p.label} ${deg}°`, p.x, p.y - 17);
+        ctx.textAlign = "left";
       });
     }
 
