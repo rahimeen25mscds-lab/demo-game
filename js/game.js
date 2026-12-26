@@ -22,8 +22,10 @@
   function createInitialState() {
     return {
       paused: false,
+      levelComplete: false,
+      elapsedTime: 0,
       reservoir: 0.68,
-      rainIntensity: 0.75,
+      rainIntensity: 0.45,
       activeGate: 0,
       gateOpenings: [0.35, 0.2, 0.1],
       terraceLevels: [0.55, 0.42, 0.3],
@@ -156,8 +158,9 @@
   }
 
   function updateSimulation(dt) {
-    if (state.paused) return;
+    if (state.paused || state.levelComplete) return;
 
+    state.elapsedTime += dt;
     const inflow = state.rainIntensity * 0.032;
     let totalOutflow = 0;
 
@@ -173,6 +176,9 @@
 
     state.reservoir = clamp(state.reservoir + (inflow - totalOutflow) * dt, 0.02, 1);
     barge.update(dt, state);
+    if (barge.arrived) {
+      state.levelComplete = true;
+    }
     environment.update(dt, state);
   }
 
@@ -200,7 +206,37 @@
     ctx.stroke();
     ctx.restore();
 
-    if (state.paused) {
+    if (state.levelComplete) {
+      ctx.save();
+      ctx.fillStyle = "rgba(15, 27, 29, 0.68)";
+      ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
+
+      ctx.fillStyle = "rgba(21, 37, 40, 0.96)";
+      ctx.strokeStyle = "#63c7a9";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(LOGICAL_WIDTH * 0.5 - 210, LOGICAL_HEIGHT * 0.5 - 78, 420, 156, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "#63c7a9";
+      ctx.font = "700 28px 'Segoe UI', sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("LEVEL 1 COMPLETE", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 - 22);
+
+      ctx.fillStyle = "#e6f2ee";
+      ctx.font = "500 15px 'Segoe UI', sans-serif";
+      ctx.fillText(
+        `Barge docked in ${state.elapsedTime.toFixed(1)}s`,
+        LOGICAL_WIDTH * 0.5,
+        LOGICAL_HEIGHT * 0.5 + 14
+      );
+
+      ctx.fillStyle = "#8fb0a6";
+      ctx.font = "500 13px 'Segoe UI', sans-serif";
+      ctx.fillText("Press R to replay Level 1", LOGICAL_WIDTH * 0.5, LOGICAL_HEIGHT * 0.5 + 46);
+      ctx.restore();
+    } else if (state.paused) {
       ctx.save();
       ctx.fillStyle = "rgba(15, 27, 29, 0.56)";
       ctx.fillRect(0, 0, LOGICAL_WIDTH, LOGICAL_HEIGHT);
