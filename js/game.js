@@ -64,6 +64,22 @@
         { x: 1185, y: 545 },
       ],
     },
+    {
+      level: 4,
+      rainIntensity: 0.95,
+      weightTons: 4.2,
+      gateOpenings: [0.18, 0.12, 0.08, 0.05],
+      terraceLevels: [0.38, 0.32, 0.26, 0.22],
+      channel: [
+        { x: 390, y: 312 },
+        { x: 486, y: 326 },
+        { x: 640, y: 392 },
+        { x: 752, y: 404 },
+        { x: 890, y: 488 },
+        { x: 1022, y: 484 },
+        { x: 1210, y: 565 },
+      ],
+    },
   ];
 
   let currentLevelIndex = 0;
