@@ -34,6 +34,7 @@
 
   const input = new global.InputManager(canvas, LOGICAL_WIDTH, LOGICAL_HEIGHT);
   const environment = new global.PaddySluiceEnvironment(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+  let player = new global.Player(282, 428);
   let state = createInitialState();
 
   function clamp(value, min, max) {
