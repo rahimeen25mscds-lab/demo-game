@@ -174,6 +174,15 @@
       state.switchFlash = 1;
     }
 
+    // Switch between upper and lower barge routes in Level 3
+    if (state.level >= 3 && input.wasPressed("KeyL")) {
+      const upperRoute = LEVEL_CONFIGS[1].channel;
+      const lowerRoute = LEVEL_CONFIGS[2].channel;
+      state.activeRoute = state.activeRoute === "upper" ? "lower" : "upper";
+      barge.points = state.activeRoute === "upper" ? upperRoute : lowerRoute;
+      barge._syncPosition();
+    }
+
     if (state.paused) return;
 
     // Move player with WASD / Arrow keys and resolve environment collisions
