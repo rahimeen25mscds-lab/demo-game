@@ -67,6 +67,7 @@
       terraceLevels: cfg.terraceLevels.slice(),
       capstanAngle: 0,
       capstanVelocity: 0,
+      chainTension: 0.25,
       ratchetLocked: true,
       currentDir: 1,
       currentTimer: 0,
@@ -194,13 +195,28 @@
           0,
           1
         );
-        // Pull the heavy barge forward along the channel when winding the capstan
+        // Pull the heavy barge forward with tension-controlled strength
         if (deltaAngle > 0) {
-          barge.pull(deltaAngle * 0.022);
+          const currentLoad = state.currentDir < 0 ? 0.34 : 0.16;
+          state.chainTension = clamp(state.chainTension + deltaAngle * currentLoad, 0, 1);
+
+          if (state.chainTension >= 0.96) {
+            // Over-tension slip: ease tension and lose a tiny bit of grip
+            state.chainTension = 0.55;
+            barge.pull(-0.018);
+          } else {
+            const pullStrength = 0.018 + (1 - state.chainTension * 0.4) * 0.01;
+            barge.pull(deltaAngle * pullStrength);
+          }
+        } else {
+          state.chainTension = clamp(state.chainTension + deltaAngle * 0.25, 0, 1);
         }
       }
     } else {
       state.capstanVelocity *= 0.88;
+      // Ease chain tension gently when not actively winding
+      const floorTension = state.ratchetLocked && state.currentDir < 0 ? 0.32 : 0.08;
+      state.chainTension += (floorTension - state.chainTension) * Math.min(1, 1.4 * dt);
     }
   }
 

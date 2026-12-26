@@ -566,6 +566,21 @@
         y + 92
       );
       ctx.textAlign = "left";
+
+      // Chain tension bar beside the capstan
+      const tension = state.chainTension || 0;
+      const barX = x - radius - 26;
+      const barY = y - 42;
+      const barH = 84;
+      ctx.fillStyle = "rgba(15, 27, 29, 0.86)";
+      ctx.beginPath();
+      ctx.roundRect(barX, barY, 12, barH, 4);
+      ctx.fill();
+      const fillH = Math.max(2, tension * (barH - 4));
+      ctx.fillStyle = tension > 0.78 ? "#e06c58" : tension > 0.5 ? "#e4b56a" : "#63c7a9";
+      ctx.beginPath();
+      ctx.roundRect(barX + 2, barY + barH - 2 - fillH, 8, fillH, 3);
+      ctx.fill();
     }
 
     drawAnchorChain(ctx, barge, state) {
@@ -575,12 +590,13 @@
       const endX = barge.x + Math.cos(barge.angle) * 16;
       const endY = barge.y + Math.sin(barge.angle) * 16;
 
+      const tension = state.chainTension || 0;
       const midX = (startX + endX) * 0.5;
-      const sag = state.ratchetLocked ? 6 : 20;
+      const sag = (1 - tension) * (state.ratchetLocked ? 14 : 26);
       const midY = (startY + endY) * 0.5 + sag;
 
       ctx.save();
-      ctx.strokeStyle = "#2a3130";
+      ctx.strokeStyle = tension > 0.78 ? "#6b2b22" : "#2a3130";
       ctx.lineWidth = 4.5;
       ctx.setLineDash([7, 5]);
       ctx.beginPath();
@@ -588,7 +604,7 @@
       ctx.quadraticCurveTo(midX, midY, endX, endY);
       ctx.stroke();
 
-      ctx.strokeStyle = "#9ab0a9";
+      ctx.strokeStyle = tension > 0.78 ? "#f0a090" : tension > 0.5 ? "#e8c88c" : "#9ab0a9";
       ctx.lineWidth = 1.6;
       ctx.setLineDash([5, 7]);
       ctx.beginPath();
